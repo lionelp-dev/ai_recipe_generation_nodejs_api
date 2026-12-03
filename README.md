@@ -1,66 +1,212 @@
-# API REST de génération de recettes et de leur visuels avec de l'intelligence artificielle
+Une API REST développée avec AdonisJS, dédiée à la génération de recettes et de leurs visuels par intelligence artificielle. Elle s’appuie sur LangChain pour interagir avec des modèles d’IA et sur LangGraph pour orchestrer les traitements nécessaires à la déduplication des recettes ainsi qu’à la génération simultanée de plusieurs recettes et de leurs visuels. Elle permet également d’alimenter d’autres applications grâce à une bibliothèque de recettes préalablement générées, utilisable sans clé API OpenRouter.
 
-## Prérequis
+### Fonctionnalités principales
 
-- Node.js 24.20 ou supérieur
-- pnpm 10.28.1
-- Une clé API OpenRouter pour les routes de génération
+- Génération de lots de recettes et de leurs visuels par IA.
+- Orchestration et parallélisation des traitements avec LangGraph, Node.js.
+- Déduplication des recettes à partir des données de l’application cliente.
+- Bibliothèque de recettes fournie pour alimenter et tester d’autres applications sans clé OpenRouter.
+- Génération et renouvellement de la bibliothèque via une commande CLI.
 
-## Installation et lancement
+### Architecture du service
+
+```mermaid
+%%{init: {"flowchart": {"curve": "basis", "nodeSpacing": 35, "rankSpacing": 45, "wrappingWidth": 300}}}%%
+flowchart LR
+    API["API REST<br/>AdonisJS · NodeJs"]
+    Generate["Génération IA <br> Orchestration et traitements concurrents <br> LangGraph · LangChain · OpenRouter"]
+    Read["Lecture aléatoire<br/>Sans IA"]
+    Response["Réponse JSON<br/>Recettes et images"]
+    BookDB[("Bibliothèque SQLite")]
+    AppDB[("Base applicative")]
+    Seed["Seed bibliothèque<br/>CLI"]
+
+    API ==>|"generate"| Generate
+    API ==>|"read"| Read
+    Generate ==> Response
+    Read ==> Response
+
+    Generate -.->|"Déduplication des recettes utilisateur"| AppDB
+    Read -.->|"Lecture"| BookDB
+    Seed -.->|"Appel"| Generate
+    Generate -.->|"Déduplication des recettes bibliothèque"| BookDB
+    Seed -.->|"Recrée et remplit"| BookDB
+
+    classDef boundary fill:#dbeafe,stroke:#2563eb,color:#172554,stroke-width:2px
+    classDef processing fill:#f0fdf4,stroke:#16a34a,color:#14532d
+    classDef infrastructure fill:#f1f5f9,stroke:#64748b,color:#334155
+    class Request,Response,AppDB boundary
+    class API,Generate,Read,BookDB,Seed infrastructure
+```
+
+### Performances et optimisations
+
+| Indicateur | Résultat observé |
+| --- | --- |
+| Génération parallèle | Environ **20 recettes et leurs visuels** |
+| Temps de traitement | Environ **30 secondes** par lot |
+| Coût de génération d'un visuel | **0,003 $** contre 0,03 $ initialement |
+| Réduction du coût des visuels | **−90 %** |
+
+*Mesures indicatives issues des expérimentations de génération IA, variables selon les modèles et les conditions d'exécution.*
+
+---
+
+## Installation et utilisation
+
+### Prérequis
+
+- Node.js 24 ou supérieur.
+- pnpm 10.28.1, la version déclarée dans `package.json`.
+- `openssl` pour générer le jeton d’authentification.
+- `curl` pour exécuter l’exemple de requête.
+
+### Installation et démarrage
+
+Le projet est configuré par défaut pour utiliser une bibliothèque de recettes déjà alimentée, permettant de tester l'API sans clé OpenRouter.
 
 ```bash
 pnpm install
 cp .env.example .env
 node ace generate:key
-node ace migration:run
-pnpm dev
 ```
 
-## Configuration
-
-Copiez `.env.example` vers `.env`, puis renseignez au minimum :
-
-| Variable | Rôle |
-| --- | --- |
-| `APP_KEY` | Clé cryptographique AdonisJS, générée avec `node ace generate:key`. |
-| `SERVICE_TOKEN` | Jeton attendu par les routes `/internal/*`. |
-| `OPENROUTER_API_KEY` | Clé utilisée pour la génération de texte et d'images. |
-
-### Générer le jeton de service
-
-Générez un jeton aléatoire fort avec OpenSSL :
+Générez un jeton d'authentification :
 
 ```bash
 openssl rand -hex 32
 ```
 
-Copiez la valeur produite dans le fichier `.env` :
+Renseignez sa valeur dans `SERVICE_TOKEN` dans le fichier `.env`, puis démarrez le serveur :
 
-```env
-SERVICE_TOKEN=la_valeur_generee
+```bash
+pnpm dev
 ```
 
-Cette commande génère 32 octets aléatoires, encodés sous forme de 64 caractères hexadécimaux. Gardez ce jeton secret et ne le versionnez pas.
+Conservez ce jeton confidentiel et ne le versionnez pas.
 
-## API Endpoints
+### Première requête
 
-Toutes les routes internes exigent l'en-tête suivant :
+```bash
+curl -X POST http://127.0.0.1:3333/internal/recipes/discover \
+  -H 'Authorization: Bearer VOTRE_SERVICE_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"Je cherche un repas léger et savoureux."}'
+```
+
+Remplacez `VOTRE_SERVICE_TOKEN` par le jeton renseigné dans votre fichier `.env`.
+
+L'API retourne un lot de recettes et leurs visuels, sélectionnés aléatoirement dans la bibliothèque fournie.
+
+---
+
+## Configuration des modes de découverte
+
+| Mode | Fonctionnement | Clé OpenRouter |
+| --- | --- | --- |
+| `RECIPE_DISCOVERY_MODE=read` | Simulation à partir de recettes existantes | Non requise |
+| `RECIPE_DISCOVERY_MODE=generate` | Génération IA et déduplication par utilisateur | Requise |
+
+Le changement de mode nécessite un redémarrage du serveur.
+
+### Découverte sans IA — `read`
+
+Retourne des recettes aléatoires issues de la bibliothèque fournie, sans clé OpenRouter ni connexion à la base de l'application cliente.
+
+```dotenv
+RECIPE_DISCOVERY_MODE=read
+RECIPE_BOOK_SQLITE_DB=tmp/recipe_book.sqlite
+```
+
+#### Renouveler la bibliothèque de recettes
+
+Pour générer de nouvelles recettes et leurs visuels, renseignez votre clé OpenRouter :
+
+```dotenv
+OPENROUTER_API_KEY=...
+```
+
+Puis lancez :
+
+```bash
+node ace recipes:seed-book
+```
+
+**Attention : cette commande supprime et reconstruit intégralement la bibliothèque existante.** Arrêtez les processus qui l'utilisent avant l'opération, puis redémarrez-les.
+
+La bibliothèque doit rester distincte de la base de données de l'application cliente.
+
+### Découverte par IA — `generate`
+
+Génère des recettes et leurs visuels à partir d'une demande utilisateur. La base de l'application cliente est consultée pour dédupliquer les noms des recettes par utilisateur.
+
+La table `recipes` doit contenir les colonnes `name` et `user_id`. L'API n'enregistre pas les recettes générées : leur persistance reste à la charge de l'application cliente.
+
+#### Environnement de développement — SQLite
+
+```dotenv
+RECIPE_DISCOVERY_MODE=generate
+OPENROUTER_API_KEY=...
+SQLITE_DB=../Mealo/database/database.sqlite
+```
+
+#### Environnements de production et de test — PostgreSQL
+
+```dotenv
+RECIPE_DISCOVERY_MODE=generate
+OPENROUTER_API_KEY=...
+
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=laravel
+DB_USERNAME=mealo_recipe_reader
+DB_PASSWORD=...
+DB_SSL=true
+DB_SSL_REJECT_UNAUTHORIZED=true
+```
+
+Utilisez un compte PostgreSQL en lecture seule. N'exécutez aucune migration sur la base de l'application cliente.
+
+---
+
+## Référence API
+
+Toutes les routes internes nécessitent une authentification :
 
 ```http
 Authorization: Bearer <SERVICE_TOKEN>
 ```
 
-Une absence ou une valeur invalide renvoie `401`. Si `SERVICE_TOKEN` n'est pas configuré, l'API renvoie `500`.
-
 ### `POST /internal/recipes/discover`
 
-Génère un batch de recette à partir d'un prompt.
+Retourne un lot de recettes selon le mode configuré.
+
+| Paramètre | `generate` | `read` |
+| --- | --- | --- |
+| `prompt` | Obligatoire | Obligatoire, mais ignoré |
+| `owner_id` | Entier strictement positif obligatoire | Non requis |
+
+En mode `read`, le paramètre `prompt` reste obligatoire pour conserver un contrat HTTP commun, mais n'influence pas les résultats.
+
+#### Requête avec génération IA
 
 ```bash
 curl -X POST http://127.0.0.1:3333/internal/recipes/discover \
-  -H 'Authorization: Bearer change-me' \
+  -H 'Authorization: Bearer VOTRE_SERVICE_TOKEN' \
   -H 'Content-Type: application/json' \
   -d '{
-    "prompt": "Je cherche un repas léger et savoureux.",
+    "owner_id": 1,
+    "prompt": "Je cherche un repas léger et savoureux."
+  }'
+```
+
+#### Requête sans génération IA
+
+```bash
+curl -X POST http://127.0.0.1:3333/internal/recipes/discover \
+  -H 'Authorization: Bearer VOTRE_SERVICE_TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "prompt": "Je cherche un repas léger et savoureux."
   }'
 ```

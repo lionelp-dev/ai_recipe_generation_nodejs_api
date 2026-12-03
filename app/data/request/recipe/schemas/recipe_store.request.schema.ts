@@ -17,20 +17,26 @@ export type MealTimeCatalogItem = {
 export const createRecipeStoreRequestSchema = ({
   ingredient_categories,
   meal_times,
+  expected_name,
 }: {
   ingredient_categories: ReadonlyArray<IngredientCategoryCatalogItem>
   meal_times: ReadonlyArray<MealTimeCatalogItem>
+  expected_name?: string
 }) => {
   const allowedCategoryIds = ingredient_categories.map((category) => category.id)
   const allowedMealTimeSlugs = meal_times.map((mealTime) => mealTime.slug)
   const maxMealTimeCount = allowedMealTimeSlugs.length === 1 ? 1 : 4
 
   return z.object({
-    name: z
-      .string()
-      .trim()
-      .min(1, 'Le titre ne peut pas être vide')
-      .max(255, 'Le titre ne doit pas dépasser 255 caractères'),
+    name: expected_name
+      ? z.literal(expected_name, {
+          error: 'Le nom doit correspondre exactement au nom demandé',
+        })
+      : z
+          .string()
+          .trim()
+          .min(1, 'Le titre ne peut pas être vide')
+          .max(255, 'Le titre ne doit pas dépasser 255 caractères'),
     description: z.string().trim().min(1, 'La description ne peut pas être vide'),
     serving_size: z
       .number()

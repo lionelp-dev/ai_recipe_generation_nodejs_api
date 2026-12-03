@@ -1,4 +1,3 @@
-import { StateSchema } from '@langchain/langgraph'
 import z from 'zod'
 
 const ingredientSchema = z.object({
@@ -8,7 +7,7 @@ const ingredientSchema = z.object({
   category_id: z.number().int(),
 })
 
-const recipeSchema = z.object({
+export const generatedRecipeSchema = z.object({
   name: z.string(),
   description: z.string(),
   serving_size: z.number().int(),
@@ -21,11 +20,4 @@ const recipeSchema = z.object({
   image_data_url: z.string().nullable(),
 })
 
-export const RecipeContentDiscoveryState = new StateSchema({
-  prompt: z.string(),
-  requiredMealTimeSlug: z.string().nullable().default(null),
-  generatedRecipeName: z.string().trim().min(1).max(255),
-  generatedRecipe: recipeSchema.nullable().default(null),
-  imageDataUrl: z.string().nullable().default(null),
-  imageGenerationFailed: z.boolean().default(false),
-})
+export type GeneratedRecipe = z.output<typeof generatedRecipeSchema>

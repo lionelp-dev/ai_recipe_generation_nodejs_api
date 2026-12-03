@@ -1,9 +1,20 @@
 import env from '#start/env'
 import logger from '@adonisjs/core/services/logger'
 import { RECIPE_DISCOVERY_IMAGE_TIMEOUT_MS } from '../constants.ts'
+import {
+  emptyGenerationCost,
+  type GenerationCost,
+  zeroGenerationCost,
+} from '../contracts/generation_costs.ts'
 
 interface OpenRouterImageResponse {
   data?: { b64_json?: string }[]
+  usage?: { cost?: unknown }
+}
+
+export type RecipeImageGenerationResult = {
+  dataUrl: string | null
+  cost: GenerationCost
 }
 
 type OpenRouterRecipeImageGeneratorOptions = {
@@ -41,13 +52,13 @@ export class OpenRouterRecipeImageGenerator {
     }
   }
 
-  async generateDataUrl(name: string): Promise<string | null> {
+  async generateDataUrl(name: string): Promise<RecipeImageGenerationResult> {
     if (!this.apiKey) {
       logger.warn(
         { recipeName: name },
         'Recipe image generation skipped: OpenRouter API key is missing'
       )
-      return null
+      return { dataUrl: null, cost: zeroGenerationCost() }
     }
 
     const startedAt = performance.now()
@@ -62,7 +73,7 @@ export class OpenRouterRecipeImageGenerator {
     logger.info(context, 'Recipe image generation started')
 
     try {
-      const response = await this.request(`${this.baseUrl}/images/generations`, {
+      const response = await this.request(`${this.baseUrl}/images`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
@@ -91,7 +102,7 @@ export class OpenRouterRecipeImageGenerator {
           }),
           'Recipe image generation failed'
         )
-        return null
+        return { dataUrl: null, cost: zeroGenerationCost() }
       }
 
       const json = (await response.json()) as OpenRouterImageResponse
@@ -102,12 +113,18 @@ export class OpenRouterRecipeImageGenerator {
           logContext({ status: response.status }),
           'Recipe image generation returned no image data'
         )
-        return null
+        return {
+          dataUrl: null,
+          cost: { ...emptyGenerationCost(), cost: numberOrNull(json.usage?.cost) },
+        }
       }
 
       logger.info(logContext({ status: response.status }), 'Recipe image generation completed')
 
-      return `data:image/${this.imageOptions.output_format};base64,${b64Json}`
+      return {
+        dataUrl: `data:image/${this.imageOptions.output_format};base64,${b64Json}`,
+        cost: { ...emptyGenerationCost(), cost: numberOrNull(json.usage?.cost) },
+      }
     } catch (error) {
       logger.warn(
         logContext(signal.aborted ? { timeoutMs: this.timeoutMs } : { err: error }),
@@ -115,7 +132,7 @@ export class OpenRouterRecipeImageGenerator {
           ? 'Recipe image generation timed out'
           : 'Recipe image generation request errored'
       )
-      return null
+      return { dataUrl: null, cost: emptyGenerationCost() }
     }
   }
 
@@ -127,4 +144,8 @@ export class OpenRouterRecipeImageGenerator {
       'no text, no typography, no letters, no words, no labels, no logos, no watermark'
     )
   }
+}
+
+function numberOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
 }

@@ -33,8 +33,11 @@ export default await Env.create(new URL('../', import.meta.url), {
   RECIPE_DISCOVERY_BATCH_SIZE: Env.schema.number(),
   RECIPE_DISCOVERY_MAX_CONCURRENCY: Env.schema.number(),
   RECIPE_DISCOVERY_IMAGE_TIMEOUT_MS: Env.schema.number(),
+  RECIPE_DISCOVERY_MODE: Env.schema.enum(['generate', 'read'] as const),
+  RECIPE_BOOK_SQLITE_DB: Env.schema.string.optional(),
 
-  // Laravel recipe source database (read-only account outside development)
+  // Required values are checked by the HTTP provider or the seed command.
+  SQLITE_DB: Env.schema.string.optional(),
   DB_HOST: Env.schema.string.optional(),
   DB_PORT: Env.schema.number.optional(),
   DB_DATABASE: Env.schema.string.optional(),

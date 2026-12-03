@@ -1,18 +1,20 @@
 import db from '@adonisjs/lucid/services/db'
 import { normalizeRecipeName } from '../utils/normalize_recipe_name.ts'
 
-type RecipeNameRow = { name: string }
+type RecipeRow = { name: string }
 
-export class DirectRecipeNameRepository {
-  async findExistingRecipeNames(ownerId: number, names: string[]) {
+/**
+ * Recipe names are deduplicated across the entire recipe book, without an owner.
+ */
+export class RecipeNameRecipeBookRepository {
+  async findExistingRecipeNames(names: string[]) {
     if (names.length === 0) return []
 
     const requestedNames = new Set(names.map(normalizeRecipeName))
     const recipes = (await db
-      .connection('recipe_source')
+      .connection('recipe_book')
       .from('recipes')
-      .where('user_id', ownerId)
-      .select('name')) as RecipeNameRow[]
+      .select('name')) as RecipeRow[]
 
     return recipes
       .map((recipe) => recipe.name)

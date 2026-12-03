@@ -1,7 +1,17 @@
 import { createRecipeStoreRequestSchema } from '../../../data/request/recipe/schemas/recipe_store.request.schema.ts'
-import type { RecipeContentGenerationInput } from '../contracts/recipe_discovery_contracts.ts'
-import type { OpenRouterChatModelFactory } from './openrouter_chat_model_factory.ts'
+import { emptyGenerationCost, generationCostFromLlmResult } from '../contracts/generation_costs.ts'
+import type { RecipeMetadata } from '../contracts/recipe_metadata.ts'
+import { OpenRouterChatModelFactory } from './openrouter_chat_model_factory.ts'
+import { inject } from '@adonisjs/core'
+import type { LLMResult } from '@langchain/core/outputs'
 
+export type RecipeContentGenerationInput = {
+  prompt: string
+  name: string
+  recipeMetadata: RecipeMetadata
+}
+
+@inject()
 export class OpenRouterRecipeGenerator {
   constructor(private readonly modelFactory: OpenRouterChatModelFactory) {}
 
@@ -9,16 +19,26 @@ export class OpenRouterRecipeGenerator {
     const schema = createRecipeStoreRequestSchema({
       ingredient_categories: recipeMetadata.ingredientCategories,
       meal_times: recipeMetadata.mealTimes,
+      expected_name: name,
     })
+    let llmResult: LLMResult | undefined
     const response = await this.modelFactory
       .create()
       .withStructuredOutput(schema, { method: 'jsonSchema', strict: true })
-      .invoke([
-        { role: 'system', content: recipeSystemPrompt(recipeMetadata) },
-        { role: 'user', content: `Demande : ${prompt}\nNom imposé : ${name}` },
-      ])
+      .invoke(
+        [
+          { role: 'system', content: recipeSystemPrompt(recipeMetadata) },
+          { role: 'user', content: `Demande : ${prompt}\nNom imposé : ${name}` },
+        ],
+        {
+          callbacks: [{ handleLLMEnd: (result: LLMResult) => (llmResult = result) }],
+        }
+      )
 
-    return schema.parse(response)
+    return {
+      recipe: schema.parse(response),
+      cost: llmResult ? generationCostFromLlmResult(llmResult) : emptyGenerationCost(),
+    }
   }
 }
 
