@@ -1,5 +1,8 @@
 import type { ApplicationService } from '@adonisjs/core/types'
+import { Logger } from '@adonisjs/core/logger'
 import env from '#start/env'
+import { RecipeImageOpenRouterGenerator } from '../app/services/recipe_image_openrouter_generator.ts'
+import { TraceExternalCall } from '../app/services/trace_external_call.ts'
 import { RecipeGenerationBase } from '../app/use_cases/recipe_generation_base_use_case.ts'
 import { RecipesBookUseCase } from '../app/use_cases/recipes_book_use_case.ts'
 import { RecipeGenerationUseCase } from '../app/use_cases/recipe_generation_use_case.ts'
@@ -8,7 +11,15 @@ export default class RecipeGenerationProvider {
   constructor(protected app: ApplicationService) {}
 
   register() {
-    this.app.container.singleton(RecipeGenerationBase, async (resolver) => {
+    this.app.container.bind(RecipeImageOpenRouterGenerator, async (resolver) => {
+      return new RecipeImageOpenRouterGenerator(
+        {},
+        await resolver.make(Logger),
+        await resolver.make(TraceExternalCall)
+      )
+    })
+
+    this.app.container.bind(RecipeGenerationBase, async (resolver) => {
       const mode = env.get('RECIPE_DISCOVERY_MODE')
 
       return mode === 'read'

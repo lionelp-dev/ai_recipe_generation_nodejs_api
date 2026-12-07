@@ -1,3 +1,4 @@
+import { TraceExternalCall } from './trace_external_call.ts'
 import { createRecipeStoreRequestSchema } from '../data/requests/recipe/recipe_store.request.schema.ts'
 import { emptyGenerationCost, generationCostFromLlmResult } from './recipe_generation_costs.ts'
 import type { RecipeMetadata } from '../contracts/recipe_metadata.ts'
@@ -13,7 +14,10 @@ export type RecipeContentGenerationInput = {
 
 @inject()
 export class RecipeOpenRouterGenerator {
-  constructor(private readonly modelFactory: RecipeOpenRouterChatModelFactory) {}
+  constructor(
+    private readonly modelFactory: RecipeOpenRouterChatModelFactory,
+    private readonly traceExternalCall: TraceExternalCall
+  ) {}
 
   async generate({ prompt, name, recipeMetadata }: RecipeContentGenerationInput) {
     const schema = createRecipeStoreRequestSchema({
@@ -22,18 +26,23 @@ export class RecipeOpenRouterGenerator {
       expected_name: name,
     })
     let llmResult: LLMResult | undefined
-    const response = await this.modelFactory
-      .create()
-      .withStructuredOutput(schema, { method: 'jsonSchema', strict: true })
-      .invoke(
-        [
-          { role: 'system', content: recipeSystemPrompt(recipeMetadata) },
-          { role: 'user', content: `Demande : ${prompt}\nNom imposé : ${name}` },
-        ],
-        {
-          callbacks: [{ handleLLMEnd: (result: LLMResult) => (llmResult = result) }],
-        }
-      )
+    const response = await this.traceExternalCall.trace({
+      service: 'OpenRouter',
+      operation: 'recipe content',
+      execute: () =>
+        this.modelFactory
+          .create()
+          .withStructuredOutput(schema, { method: 'jsonSchema', strict: true })
+          .invoke(
+            [
+              { role: 'system', content: recipeSystemPrompt(recipeMetadata) },
+              { role: 'user', content: `Demande : ${prompt}\nNom imposé : ${name}` },
+            ],
+            {
+              callbacks: [{ handleLLMEnd: (result: LLMResult) => (llmResult = result) }],
+            }
+          ),
+    })
 
     return {
       recipe: schema.parse(response),

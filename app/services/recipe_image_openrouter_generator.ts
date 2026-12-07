@@ -1,5 +1,6 @@
+import type { TraceExternalCall } from './trace_external_call.ts'
 import env from '#start/env'
-import logger from '@adonisjs/core/services/logger'
+import type { Logger } from '@adonisjs/core/logger'
 import { RECIPE_DISCOVERY_IMAGE_TIMEOUT_MS } from '../constants.ts'
 import {
   emptyGenerationCost,
@@ -38,7 +39,11 @@ export class RecipeImageOpenRouterGenerator {
     output_compression: number
   }
 
-  constructor(options: RecipeImageOpenRouterGeneratorOptions = {}) {
+  constructor(
+    options: RecipeImageOpenRouterGeneratorOptions = {},
+    private readonly logger: Logger,
+    private readonly traceExternalCall: TraceExternalCall
+  ) {
     this.baseUrl = options.baseUrl ?? env.get('OPENROUTER_BASE_URL')
     this.model = options.model ?? env.get('OPENROUTER_IMAGE_MODEL')
     this.apiKey = options.apiKey ?? env.get('OPENROUTER_API_KEY')
@@ -54,10 +59,6 @@ export class RecipeImageOpenRouterGenerator {
 
   async generateDataUrl(name: string): Promise<RecipeImageGenerationResult> {
     if (!this.apiKey) {
-      logger.warn(
-        { recipeName: name },
-        'Recipe image generation skipped: OpenRouter API key is missing'
-      )
       return { dataUrl: null, cost: zeroGenerationCost() }
     }
 
@@ -70,35 +71,34 @@ export class RecipeImageOpenRouterGenerator {
     })
     const signal = AbortSignal.timeout(this.timeoutMs)
 
-    logger.info(context, 'Recipe image generation started')
-
     try {
-      const response = await this.request(`${this.baseUrl}/images`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        signal,
-        body: JSON.stringify({
-          model: this.model,
-          prompt: this.instructions(name),
-          n: 1,
-          ...this.imageOptions,
-        }),
+      const response = await this.traceExternalCall.trace({
+        service: 'OpenRouter',
+        operation: 'recipe image',
+        execute: () =>
+          this.request(`${this.baseUrl}/images`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${this.apiKey}`,
+              'Content-Type': 'application/json',
+            },
+            signal,
+            body: JSON.stringify({
+              model: this.model,
+              prompt: this.instructions(name),
+              n: 1,
+              ...this.imageOptions,
+            }),
+          }),
       })
 
       if (!response.ok) {
-        const errorResponse = await response.text()
-        const errorBody = errorResponse.trim().slice(0, 1_000)
-
-        logger.warn(
+        this.logger.warn(
           logContext({
             status: response.status,
             requestId: response.headers.get('x-request-id'),
             generationId: response.headers.get('x-generation-id'),
             retryAfter: response.headers.get('retry-after'),
-            errorBody: errorBody || undefined,
           }),
           'Recipe image generation failed'
         )
@@ -109,7 +109,7 @@ export class RecipeImageOpenRouterGenerator {
       const b64Json = json.data?.[0]?.b64_json
 
       if (!b64Json) {
-        logger.warn(
+        this.logger.warn(
           logContext({ status: response.status }),
           'Recipe image generation returned no image data'
         )
@@ -119,15 +119,17 @@ export class RecipeImageOpenRouterGenerator {
         }
       }
 
-      logger.info(logContext({ status: response.status }), 'Recipe image generation completed')
-
       return {
         dataUrl: `data:image/${this.imageOptions.output_format};base64,${b64Json}`,
         cost: { ...emptyGenerationCost(), cost: numberOrNull(json.usage?.cost) },
       }
     } catch (error) {
-      logger.warn(
-        logContext(signal.aborted ? { timeoutMs: this.timeoutMs } : { err: error }),
+      this.logger.warn(
+        logContext(
+          signal.aborted
+            ? { timeoutMs: this.timeoutMs }
+            : { error: error instanceof Error ? error.name : 'Unknown error' }
+        ),
         signal.aborted
           ? 'Recipe image generation timed out'
           : 'Recipe image generation request errored'

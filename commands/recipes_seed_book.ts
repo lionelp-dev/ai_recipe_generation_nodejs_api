@@ -1,5 +1,7 @@
 import { rm, stat } from 'node:fs/promises'
 import { BaseCommand } from '@adonisjs/core/ace'
+import { Logger } from '@adonisjs/core/logger'
+import logger from '@adonisjs/core/services/logger'
 import type { CommandOptions } from '@adonisjs/core/types/ace'
 
 const RECIPE_BOOK_SEED_PROMPT =
@@ -83,6 +85,7 @@ export default class RecipesSeedBook extends BaseCommand {
       const recipeBookRepository = await this.app.container.make(RecipeBookRepository)
       const resolver = this.app.container.createResolver()
       resolver.bindValue(RecipeRepository, recipeBookRepository)
+      resolver.bindValue(Logger, logger)
       const generationUseCase = await resolver.make(RecipeGenerationUseCase)
 
       for (let batch = 0; batch < RECIPE_BOOK_SEED_BATCH_COUNT; batch += 1) {

@@ -11,7 +11,6 @@ import { RecipeNameRequestFactory } from '../services/recipe_name_request_factor
 import { RecipeGenerationResultBuilder } from '../services/recipe_generation_result_builder.ts'
 import { addCost, buildBatchCosts } from '../services/recipe_generation_costs.ts'
 import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
 
 @inject()
 export class RecipeGenerationUseCase extends RecipeGenerationBase {
@@ -65,25 +64,8 @@ export class RecipeGenerationUseCase extends RecipeGenerationBase {
         durationMs: Math.round(performance.now() - startedAt),
       }
 
-      logger.info(
-        {
-          ownerId: input.ownerId,
-          recipeCount: result.recipes.length,
-          failedRecipeCount: result.failedRecipeCount,
-          durationMs: Math.round(performance.now() - startedAt),
-        },
-        'Recipe generation completed'
-      )
-
       return result
     } catch (error) {
-      logger.warn(
-        {
-          ownerId: input.ownerId,
-          durationMs: Math.round(performance.now() - startedAt),
-        },
-        'Recipe generation failed'
-      )
       throw error
     }
   }

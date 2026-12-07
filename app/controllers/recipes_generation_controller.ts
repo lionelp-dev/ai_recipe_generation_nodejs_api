@@ -3,7 +3,6 @@ import { RecipeGenerationBase } from '../use_cases/recipe_generation_base_use_ca
 import env from '#start/env'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import logger from '@adonisjs/core/services/logger'
 import z from 'zod'
 
 const mealTimeSchema = z.enum(MEAL_TIME) satisfies z.ZodType<MealTime>
@@ -35,15 +34,6 @@ export default class RecipesGenerationController {
       ownerId: parsed.data.owner_id,
       prompt: parsed.data.prompt,
     })
-    logger.info(
-      {
-        ownerId: parsed.data.owner_id,
-        recipeCount: result.recipes.length,
-        failedRecipeCount: result.failedRecipeCount,
-        costs: result.costs,
-      },
-      'Recipe discovery completed'
-    )
 
     return result
   }

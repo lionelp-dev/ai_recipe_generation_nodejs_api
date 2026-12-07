@@ -1,3 +1,4 @@
+import { TraceExternalCall } from './trace_external_call.ts'
 import { emptyGenerationCost, generationCostFromLlmResult } from './recipe_generation_costs.ts'
 import { recipeNameRequestSchema } from '../data/requests/recipe/recipe_name_generation.request.schema.ts'
 import { RecipeOpenRouterChatModelFactory } from './recipe_openrouter_chat_model_factory.ts'
@@ -24,28 +25,36 @@ const RECIPE_NAMES_SYSTEM_PROMPT = `
 
 @inject()
 export class RecipeNameOpenRouterGenerator {
-  constructor(private readonly modelFactory: RecipeOpenRouterChatModelFactory) {}
+  constructor(
+    private readonly modelFactory: RecipeOpenRouterChatModelFactory,
+    private readonly traceExternalCall: TraceExternalCall
+  ) {}
 
   async generate({ requests, excludedNames }: RecipeNameGenerationInput) {
     if (requests.length === 0) return { names: [], cost: emptyGenerationCost() }
 
     let llmResult: LLMResult | undefined
 
-    const response = await this.modelFactory
-      .create()
-      .withStructuredOutput(createRecipeNamesOutputSchema(requests.length), {
-        method: 'jsonSchema',
-        strict: true,
-      })
-      .invoke(
-        [
-          { role: 'system', content: RECIPE_NAMES_SYSTEM_PROMPT },
-          { role: 'user', content: recipeNamesPrompt(requests, excludedNames) },
-        ],
-        {
-          callbacks: [{ handleLLMEnd: (result: LLMResult) => (llmResult = result) }],
-        }
-      )
+    const response = await this.traceExternalCall.trace({
+      service: 'OpenRouter',
+      operation: 'recipe names',
+      execute: () =>
+        this.modelFactory
+          .create()
+          .withStructuredOutput(createRecipeNamesOutputSchema(requests.length), {
+            method: 'jsonSchema',
+            strict: true,
+          })
+          .invoke(
+            [
+              { role: 'system', content: RECIPE_NAMES_SYSTEM_PROMPT },
+              { role: 'user', content: recipeNamesPrompt(requests, excludedNames) },
+            ],
+            {
+              callbacks: [{ handleLLMEnd: (result: LLMResult) => (llmResult = result) }],
+            }
+          ),
+    })
 
     return {
       names: response.names,

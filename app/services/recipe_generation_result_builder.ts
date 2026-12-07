@@ -6,12 +6,14 @@ import type {
 } from '../use_cases/recipe_generation_base_use_case.ts'
 import type { RecipeGenerationGraph } from '../workflows/recipe_generation/recipe_generation_graph.ts'
 import { inject } from '@adonisjs/core'
-import logger from '@adonisjs/core/services/logger'
+import { Logger } from '@adonisjs/core/logger'
 
 type ContentGenerationResults = Awaited<ReturnType<RecipeGenerationGraph['execute']>>['results']
 
 @inject()
 export class RecipeGenerationResultBuilder {
+  constructor(private readonly logger: Logger) {}
+
   build(
     ownerId: number | undefined,
     contentGenerationResults: ContentGenerationResults,
@@ -36,12 +38,15 @@ export class RecipeGenerationResultBuilder {
       const request = index + 1
 
       if (result instanceof Error) {
-        logger.error({ err: result, ownerId, request }, 'Recipe content generation request failed')
+        this.logger.error(
+          { error: result.name, ownerId, request },
+          'Recipe content generation request failed'
+        )
         continue
       }
 
       if (!result.recipeContent) {
-        logger.error(
+        this.logger.error(
           { ownerId, request },
           'Recipe content generation request completed without a recipe'
         )
@@ -49,7 +54,7 @@ export class RecipeGenerationResultBuilder {
       }
 
       if (result.recipeImageGenerationFailed) {
-        logger.warn(
+        this.logger.warn(
           { ownerId, request, recipeName: result.recipeContent.name },
           'Recipe content generation request excluded because image generation failed'
         )
