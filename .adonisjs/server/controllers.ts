@@ -4,5 +4,5 @@
  */
 
 export const controllers = {
-  RecipeDiscovery: () => import('#controllers/recipe_discovery_controller'),
+  RecipesGeneration: () => import('#controllers/recipes_generation_controller'),
 }

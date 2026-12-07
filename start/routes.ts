@@ -1,7 +1,7 @@
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 
-const RecipeDiscoveryController = () => import('#controllers/recipe_discovery_controller')
+const RecipesGenerationController = () => import('#controllers/recipes_generation_controller')
 
 router.get('/health', () => {
   return { status: 'ok' }
@@ -15,6 +15,8 @@ router
         message: 'Authenticated request',
       }
     })
-    router.post('/internal/recipes/discover', [RecipeDiscoveryController, 'discover'])
+    router
+      .post('/internal/recipes/discover', [RecipesGenerationController, 'discover'])
+      .as('recipe_discovery.discover')
   })
   .use(middleware.serviceToken())

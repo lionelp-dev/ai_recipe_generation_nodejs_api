@@ -15,8 +15,8 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/recipe_discovery_controller').default['discover']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/recipe_discovery_controller').default['discover']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/recipes_generation_controller').default['discover']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/recipes_generation_controller').default['discover']>>>
     }
   }
 }

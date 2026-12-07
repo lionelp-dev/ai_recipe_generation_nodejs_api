@@ -5,9 +5,9 @@ import {
   WorkspaceInvitationSchema,
   WorkspaceSchema,
 } from '#database/schema'
-import Ingredient from '#models/ingredient'
-import Recipe from '#models/recipe'
-import Tag from '#models/tag'
+import Ingredient from '#models/recipe/ingredient'
+import Recipe from '#models/recipe/recipe'
+import Tag from '#models/recipe/tag'
 import config from '@adonisjs/core/services/config'
 import { hasMany, hasOne, manyToMany } from '@adonisjs/lucid/orm'
 import type { HasMany, HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'

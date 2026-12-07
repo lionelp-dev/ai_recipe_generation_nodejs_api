@@ -41,14 +41,35 @@ flowchart LR
 
 ### Performances et optimisations
 
-| Indicateur | Résultat observé |
-| --- | --- |
-| Génération parallèle | Environ **20 recettes et leurs visuels** |
-| Temps de traitement | Environ **30 secondes** par lot |
-| Coût de génération d'un visuel | **0,003 $** contre 0,03 $ initialement |
-| Réduction du coût des visuels | **−90 %** |
+*Mesures indicatives, variables selon les modèles et les conditions d'exécution.*
 
-*Mesures indicatives issues des expérimentations de génération IA, variables selon les modèles et les conditions d'exécution.*
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Génération parallèle</th>
+      <th scope="col">1 recette et son image</th>
+      <th scope="col">20 recettes et leurs visuels</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Temps total traitement</td>
+      <td>Environ <strong>14 secondes</strong> (13957ms)</td>
+      <td>Environ <strong>21 secondes</strong> (20566ms)</td>
+    </tr>
+    <tr>
+        <td>Coût total textes</td>
+        <td>0,0004 $</td>
+      <td>0.009 $</td>
+    </tr>
+    <tr>
+        <td>Coût total visuels</td>
+        <td>0,004 $</td>
+      <td>0.071 $</td>
+    </tr>
+
+  </tbody>
+</table>
 
 ---
 
@@ -120,7 +141,7 @@ RECIPE_BOOK_SQLITE_DB=tmp/recipe_book.sqlite
 
 #### Renouveler la bibliothèque de recettes
 
-Pour générer de nouvelles recettes et leurs visuels, renseignez votre clé OpenRouter :
+Pour générer de nouvelles recettes et leurs visuels, gardez `RECIPE_DISCOVERY_MODE=read` et renseignez votre clé OpenRouter :
 
 ```dotenv
 OPENROUTER_API_KEY=...

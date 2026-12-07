@@ -18,14 +18,16 @@ export default class RecipesSeedBook extends BaseCommand {
       { default: db },
       { default: env },
       { RECIPE_METADATA },
-      { RecipeBookWriter },
-      { RecipesBookSeedUseCase },
+      { RecipeBookRepository },
+      { RecipeRepository },
+      { RecipeGenerationUseCase },
     ] = await Promise.all([
       import('@adonisjs/lucid/services/db'),
       import('#start/env'),
-      import('../app/features/recipes/constants.ts'),
-      import('../app/features/recipes/services/recipe_book_writer.ts'),
-      import('../app/features/recipes/use_cases/recipes_book_seed_use_case.ts'),
+      import('../app/constants.ts'),
+      import('../app/repositories/recipe_book_repository.ts'),
+      import('../app/repositories/recipe_repository.ts'),
+      import('../app/use_cases/recipe_generation_use_case.ts'),
     ])
 
     if (!env.get('OPENROUTER_API_KEY')) {
@@ -78,16 +80,18 @@ export default class RecipesSeedBook extends BaseCommand {
           .insert(RECIPE_METADATA.mealTimes.map(({ id, slug, name }) => ({ id, slug, name })))
       })
 
-      const seedUseCase = await this.app.container.make(RecipesBookSeedUseCase)
-      const writer = await this.app.container.make(RecipeBookWriter)
+      const recipeBookRepository = await this.app.container.make(RecipeBookRepository)
+      const resolver = this.app.container.createResolver()
+      resolver.bindValue(RecipeRepository, recipeBookRepository)
+      const generationUseCase = await resolver.make(RecipeGenerationUseCase)
 
       for (let batch = 0; batch < RECIPE_BOOK_SEED_BATCH_COUNT; batch += 1) {
         this.logger.info(`Génération du lot ${batch + 1}/${RECIPE_BOOK_SEED_BATCH_COUNT}`)
-        const result = await seedUseCase.execute({
+        const result = await generationUseCase.execute({
           prompt: RECIPE_BOOK_SEED_PROMPT,
           selectedMealTimes: [],
         })
-        await writer.write(result.recipes)
+        await recipeBookRepository.write(result.recipes)
       }
     } finally {
       await db.manager.close('recipe_book', true)
