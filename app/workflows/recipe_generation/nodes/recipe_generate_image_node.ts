@@ -1,23 +1,21 @@
 import type { GraphNode } from '@langchain/langgraph'
-import { RecipeImageOpenRouterGenerator } from '../../../services/recipe_image_openrouter_generator.ts'
+import { OpenRouterImageGenerator } from '../../../services/openrouter_image_generator.ts'
 import { type RecipeGenerationState } from '../recipe_generation_state.ts'
 import { inject } from '@adonisjs/core'
 
 @inject()
 export class RecipeGenerateImageNode {
-  constructor(private readonly imageGenerator: RecipeImageOpenRouterGenerator) {}
+  constructor(private readonly imageGenerator: OpenRouterImageGenerator) {}
 
   execute: GraphNode<typeof RecipeGenerationState> = async (state) => {
-    if (!state.recipeContent) return { recipeImageDataUrl: null, recipeImageGenerationFailed: true }
+    const recipe = state.output.recipe?.parsed
+    if (!recipe) return {}
 
-    const { dataUrl: recipeImageDataUrl, cost } = await this.imageGenerator.generateDataUrl(
-      state.recipeContent.name
-    )
-
-    return {
-      recipeImageDataUrl,
-      recipeImageGenerationFailed: recipeImageDataUrl === null,
-      recipeImageGenerationCost: cost,
+    try {
+      const recipeImageResponse = await this.imageGenerator.generateImage(recipe.name)
+      return { output: { ...state.output, image: recipeImageResponse } }
+    } catch {
+      return { output: { ...state.output, image: null } }
     }
   }
 }

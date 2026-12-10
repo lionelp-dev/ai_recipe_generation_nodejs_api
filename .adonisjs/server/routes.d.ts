@@ -5,6 +5,7 @@ type ParamValue = string | number | bigint | boolean
 export type ScannedRoutes = {
   ALL: {
     'recipe_discovery.discover': { paramsTuple?: []; params?: {} }
+    'recipes.generate': { paramsTuple?: []; params?: {} }
   }
   GET: {
   }
@@ -12,6 +13,7 @@ export type ScannedRoutes = {
   }
   POST: {
     'recipe_discovery.discover': { paramsTuple?: []; params?: {} }
+    'recipes.generate': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {

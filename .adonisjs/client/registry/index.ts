@@ -12,6 +12,12 @@ const routes = {
     tokens: [{"old":"/internal/recipes/discover","type":0,"val":"internal","end":""},{"old":"/internal/recipes/discover","type":0,"val":"recipes","end":""},{"old":"/internal/recipes/discover","type":0,"val":"discover","end":""}],
     types: placeholder as Registry['recipe_discovery.discover']['types'],
   },
+  'recipes.generate': {
+    methods: ["POST"],
+    pattern: '/recipes/generate',
+    tokens: [{"old":"/recipes/generate","type":0,"val":"recipes","end":""},{"old":"/recipes/generate","type":0,"val":"generate","end":""}],
+    types: placeholder as Registry['recipes.generate']['types'],
+  },
 } as const satisfies Record<string, AdonisEndpoint>
 
 export { routes }

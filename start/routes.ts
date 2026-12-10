@@ -16,7 +16,15 @@ router
       }
     })
     router
-      .post('/internal/recipes/discover', [RecipesGenerationController, 'discover'])
+      .post('/internal/recipes/discover', ({ response }) => {
+        return response.status(307).header('Location', '/recipes/generate').send('')
+      })
       .as('recipe_discovery.discover')
+    router
+      .post('/recipes/generate', [RecipesGenerationController, 'generate'])
+      .as('recipes.generate')
+      .use(middleware.recipeGenerationRateLimit())
+      .use(middleware.recipeGenerationBudget())
+      .use(middleware.recipeGenerationConcurrency())
   })
   .use(middleware.serviceToken())

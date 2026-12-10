@@ -15,8 +15,20 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/recipes_generation_controller').default['discover']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/recipes_generation_controller').default['discover']>>>
+      response: unknown
+      errorResponse: unknown
+    }
+  }
+  'recipes.generate': {
+    methods: ["POST"]
+    pattern: '/recipes/generate'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/recipes_generation_controller').default['generate']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/recipes_generation_controller').default['generate']>>>
     }
   }
 }

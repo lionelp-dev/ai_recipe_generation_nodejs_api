@@ -13,7 +13,7 @@ const loggerConfig = defineConfig({
       /**
        * Toggle this logger on/off.
        */
-      enabled: true,
+      enabled: !app.inTest,
 
       /**
        * Logger name shown in log records.

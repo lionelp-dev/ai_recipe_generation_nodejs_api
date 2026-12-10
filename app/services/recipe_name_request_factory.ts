@@ -1,9 +1,9 @@
-import { RECIPE_DISCOVERY_BATCH_SIZE, RECIPE_METADATA } from '../constants.ts'
+import { RECIPE_GENERATION_BATCH_SIZE, RECIPE_METADATA } from '../constants.ts'
 import type { MealTime } from '../constants.ts'
 
 export class RecipeNameRequestFactory {
   create(prompt: string, selectedMealTimes: MealTime[]) {
-    return Array.from({ length: RECIPE_DISCOVERY_BATCH_SIZE }, (_, index) => ({
+    return Array.from({ length: RECIPE_GENERATION_BATCH_SIZE }, (_, index) => ({
       prompt,
       requiredMealTimeSlug: this.getMealTimeSlug(index, selectedMealTimes),
     }))

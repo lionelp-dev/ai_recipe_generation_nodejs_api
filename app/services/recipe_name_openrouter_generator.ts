@@ -1,9 +1,8 @@
 import { TraceExternalCall } from './trace_external_call.ts'
-import { emptyGenerationCost, generationCostFromLlmResult } from './recipe_generation_costs.ts'
+import { createOpenRouterTextResponseSchema } from './openrouter_text_response_schema.ts'
 import { recipeNameRequestSchema } from '../data/requests/recipe/recipe_name_generation.request.schema.ts'
 import { RecipeOpenRouterChatModelFactory } from './recipe_openrouter_chat_model_factory.ts'
 import { inject } from '@adonisjs/core'
-import type { LLMResult } from '@langchain/core/outputs'
 import z from 'zod'
 
 export const recipeNameGenerationInputSchema = z.object({
@@ -31,9 +30,9 @@ export class RecipeNameOpenRouterGenerator {
   ) {}
 
   async generate({ requests, excludedNames }: RecipeNameGenerationInput) {
-    if (requests.length === 0) return { names: [], cost: emptyGenerationCost() }
+    if (requests.length === 0) return { raw: {}, parsed: { names: [] } }
 
-    let llmResult: LLMResult | undefined
+    const schema = createRecipeNamesOutputSchema(requests.length)
 
     const response = await this.traceExternalCall.trace({
       service: 'OpenRouter',
@@ -41,25 +40,17 @@ export class RecipeNameOpenRouterGenerator {
       execute: () =>
         this.modelFactory
           .create()
-          .withStructuredOutput(createRecipeNamesOutputSchema(requests.length), {
+          .withStructuredOutput(schema, {
             method: 'jsonSchema',
             strict: true,
+            includeRaw: true,
           })
-          .invoke(
-            [
-              { role: 'system', content: RECIPE_NAMES_SYSTEM_PROMPT },
-              { role: 'user', content: recipeNamesPrompt(requests, excludedNames) },
-            ],
-            {
-              callbacks: [{ handleLLMEnd: (result: LLMResult) => (llmResult = result) }],
-            }
-          ),
+          .invoke([
+            { role: 'system', content: RECIPE_NAMES_SYSTEM_PROMPT },
+            { role: 'user', content: recipeNamesPrompt(requests, excludedNames) },
+          ]),
     })
-
-    return {
-      names: response.names,
-      cost: llmResult ? generationCostFromLlmResult(llmResult) : emptyGenerationCost(),
-    }
+    return createOpenRouterTextResponseSchema(schema).parse(response)
   }
 }
 

@@ -8,25 +8,33 @@ export class RecipeGenerateNamesNode {
   constructor(private readonly recipeNameGenerator: RecipeNameOpenRouterGenerator) {}
 
   execute: GraphNode<typeof RecipeNameGenerationState> = async (state) => {
-    if (state.recipeNameRequestsPending.length === 0) {
+    if (state.input.pendingRequests.length === 0) {
       throw new Error('Aucun nom de recette ne manque dans le batch.')
     }
 
-    const { names, cost } = await this.recipeNameGenerator.generate({
-      requests: state.recipeNameRequestsPending,
-      excludedNames: state.recipeNamesExcluded,
+    const response = await this.recipeNameGenerator.generate({
+      requests: state.input.pendingRequests,
+      excludedNames: state.workflow.excludedRecipeNames,
     })
 
-    if (names.length !== state.recipeNameRequestsPending.length) {
+    const { names } = response.parsed
+
+    if (names.length !== state.input.pendingRequests.length) {
       throw new Error('La génération de noms de recettes est incomplète.')
     }
 
     return {
-      recipeNameResultsGenerated: state.recipeNameRequestsPending.map((request, index) => ({
-        ...request,
-        name: names[index]!,
-      })),
-      recipeNameGenerationCosts: [...state.recipeNameGenerationCosts, cost],
+      workflow: {
+        ...state.workflow,
+        generatedRecipeNames: state.input.pendingRequests.map((request, index) => ({
+          ...request,
+          name: names[index]!,
+        })),
+      },
+      output: {
+        ...state.output,
+        modelResponses: [...state.output.modelResponses, response],
+      },
     }
   }
 }
