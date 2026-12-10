@@ -8,7 +8,21 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class AgentConversationMessageSchema extends BaseModel {
-  static $columns = ['agent', 'attachments', 'content', 'conversationId', 'createdAt', 'id', 'meta', 'role', 'toolCalls', 'toolResults', 'updatedAt', 'usage', 'userId'] as const
+  static $columns = [
+    'agent',
+    'attachments',
+    'content',
+    'conversationId',
+    'createdAt',
+    'id',
+    'meta',
+    'role',
+    'toolCalls',
+    'toolResults',
+    'updatedAt',
+    'usage',
+    'userId',
+  ] as const
   $columns = AgentConversationMessageSchema.$columns
   @column()
   declare agent: string
@@ -54,7 +68,22 @@ export class AgentConversationSchema extends BaseModel {
 }
 
 export class BetaRequestSchema extends BaseModel {
-  static $columns = ['accountExpiresAt', 'approvedAt', 'approvedBy', 'createdAt', 'email', 'id', 'ipAddress', 'rejectionReason', 'status', 'token', 'tokenExpiresAt', 'updatedAt', 'userAgent', 'userId'] as const
+  static $columns = [
+    'accountExpiresAt',
+    'approvedAt',
+    'approvedBy',
+    'createdAt',
+    'email',
+    'id',
+    'ipAddress',
+    'rejectionReason',
+    'status',
+    'token',
+    'tokenExpiresAt',
+    'updatedAt',
+    'userAgent',
+    'userId',
+  ] as const
   $columns = BetaRequestSchema.$columns
   @column.dateTime()
   declare accountExpiresAt: DateTime | null
@@ -109,7 +138,15 @@ export class CacheLockSchema extends BaseModel {
 }
 
 export class FailedJobSchema extends BaseModel {
-  static $columns = ['connection', 'exception', 'failedAt', 'id', 'payload', 'queue', 'uuid'] as const
+  static $columns = [
+    'connection',
+    'exception',
+    'failedAt',
+    'id',
+    'payload',
+    'queue',
+    'uuid',
+  ] as const
   $columns = FailedJobSchema.$columns
   @column()
   declare connection: string
@@ -143,7 +180,18 @@ export class IngredientSchema extends BaseModel {
 }
 
 export class JobBatchSchema extends BaseModel {
-  static $columns = ['cancelledAt', 'createdAt', 'failedJobIds', 'failedJobs', 'finishedAt', 'id', 'name', 'options', 'pendingJobs', 'totalJobs'] as const
+  static $columns = [
+    'cancelledAt',
+    'createdAt',
+    'failedJobIds',
+    'failedJobs',
+    'finishedAt',
+    'id',
+    'name',
+    'options',
+    'pendingJobs',
+    'totalJobs',
+  ] as const
   $columns = JobBatchSchema.$columns
   @column()
   declare cancelledAt: number | null
@@ -168,7 +216,15 @@ export class JobBatchSchema extends BaseModel {
 }
 
 export class JobSchema extends BaseModel {
-  static $columns = ['attempts', 'availableAt', 'createdAt', 'id', 'payload', 'queue', 'reservedAt'] as const
+  static $columns = [
+    'attempts',
+    'availableAt',
+    'createdAt',
+    'id',
+    'payload',
+    'queue',
+    'reservedAt',
+  ] as const
   $columns = JobSchema.$columns
   @column()
   declare attempts: number
@@ -263,7 +319,17 @@ export class PermissionSchema extends BaseModel {
 }
 
 export class PlannedMealSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'mealTimeId', 'plannedDate', 'recipeId', 'servingSize', 'updatedAt', 'userId', 'workspaceId'] as const
+  static $columns = [
+    'createdAt',
+    'id',
+    'mealTimeId',
+    'plannedDate',
+    'recipeId',
+    'servingSize',
+    'updatedAt',
+    'userId',
+    'workspaceId',
+  ] as const
   $columns = PlannedMealSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
@@ -286,7 +352,15 @@ export class PlannedMealSchema extends BaseModel {
 }
 
 export class RecipeIngredientSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'ingredientId', 'quantity', 'recipeId', 'unit', 'updatedAt'] as const
+  static $columns = [
+    'createdAt',
+    'id',
+    'ingredientId',
+    'quantity',
+    'recipeId',
+    'unit',
+    'updatedAt',
+  ] as const
   $columns = RecipeIngredientSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
@@ -335,7 +409,18 @@ export class RecipeTagSchema extends BaseModel {
 }
 
 export class RecipeSchema extends BaseModel {
-  static $columns = ['cookingTime', 'createdAt', 'description', 'id', 'imagePath', 'name', 'preparationTime', 'servingSize', 'updatedAt', 'userId'] as const
+  static $columns = [
+    'cookingTime',
+    'createdAt',
+    'description',
+    'id',
+    'imagePath',
+    'name',
+    'preparationTime',
+    'servingSize',
+    'updatedAt',
+    'userId',
+  ] as const
   $columns = RecipeSchema.$columns
   @column()
   declare cookingTime: number
@@ -403,7 +488,16 @@ export class SessionSchema extends BaseModel {
 }
 
 export class ShoppingListPlannedMealIngredientSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'ingredientId', 'isChecked', 'plannedMealId', 'shoppingListId', 'unit', 'updatedAt'] as const
+  static $columns = [
+    'createdAt',
+    'id',
+    'ingredientId',
+    'isChecked',
+    'plannedMealId',
+    'shoppingListId',
+    'unit',
+    'updatedAt',
+  ] as const
   $columns = ShoppingListPlannedMealIngredientSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
@@ -473,7 +567,20 @@ export class TagSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'emailVerifiedAt', 'id', 'locale', 'name', 'password', 'rememberToken', 'twoFactorConfirmedAt', 'twoFactorRecoveryCodes', 'twoFactorSecret', 'updatedAt'] as const
+  static $columns = [
+    'createdAt',
+    'email',
+    'emailVerifiedAt',
+    'id',
+    'locale',
+    'name',
+    'password',
+    'rememberToken',
+    'twoFactorConfirmedAt',
+    'twoFactorRecoveryCodes',
+    'twoFactorSecret',
+    'updatedAt',
+  ] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
@@ -502,7 +609,17 @@ export class UserSchema extends BaseModel {
 }
 
 export class WorkspaceInvitationSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'expiresAt', 'id', 'invitedBy', 'role', 'token', 'updatedAt', 'workspaceId'] as const
+  static $columns = [
+    'createdAt',
+    'email',
+    'expiresAt',
+    'id',
+    'invitedBy',
+    'role',
+    'token',
+    'updatedAt',
+    'workspaceId',
+  ] as const
   $columns = WorkspaceInvitationSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
@@ -542,7 +659,15 @@ export class WorkspaceUserSchema extends BaseModel {
 }
 
 export class WorkspaceSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'isDefault', 'isPersonal', 'name', 'ownerId', 'updatedAt'] as const
+  static $columns = [
+    'createdAt',
+    'id',
+    'isDefault',
+    'isPersonal',
+    'name',
+    'ownerId',
+    'updatedAt',
+  ] as const
   $columns = WorkspaceSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null

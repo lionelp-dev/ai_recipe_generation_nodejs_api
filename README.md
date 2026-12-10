@@ -41,7 +41,7 @@ flowchart LR
 
 ### Performances et optimisations
 
-*Mesures indicatives, variables selon les modèles et les conditions d'exécution.*
+_Mesures indicatives, variables selon les modèles et les conditions d'exécution._
 
 <table>
   <thead>
@@ -123,10 +123,10 @@ L'API retourne un lot de recettes et leurs visuels, sélectionnés aléatoiremen
 
 ## Configuration des modes de découverte
 
-| Mode | Fonctionnement | Clé OpenRouter |
-| --- | --- | --- |
-| `RECIPE_DISCOVERY_MODE=read` | Simulation à partir de recettes existantes | Non requise |
-| `RECIPE_DISCOVERY_MODE=generate` | Génération IA et déduplication par utilisateur | Requise |
+| Mode                             | Fonctionnement                                 | Clé OpenRouter |
+| -------------------------------- | ---------------------------------------------- | -------------- |
+| `RECIPE_DISCOVERY_MODE=read`     | Simulation à partir de recettes existantes     | Non requise    |
+| `RECIPE_DISCOVERY_MODE=generate` | Génération IA et déduplication par utilisateur | Requise        |
 
 Le changement de mode nécessite un redémarrage du serveur.
 
@@ -202,10 +202,10 @@ Authorization: Bearer <SERVICE_TOKEN>
 
 Retourne un lot de recettes selon le mode configuré.
 
-| Paramètre | `generate` | `read` |
-| --- | --- | --- |
-| `prompt` | Obligatoire | Obligatoire, mais ignoré |
-| `owner_id` | Entier strictement positif obligatoire | Non requis |
+| Paramètre  | `generate`                             | `read`                   |
+| ---------- | -------------------------------------- | ------------------------ |
+| `prompt`   | Obligatoire                            | Obligatoire, mais ignoré |
+| `owner_id` | Entier strictement positif obligatoire | Non requis               |
 
 En mode `read`, le paramètre `prompt` reste obligatoire pour conserver un contrat HTTP commun, mais n'influence pas les résultats.
 
