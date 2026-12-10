@@ -1,8 +1,8 @@
 import type { MealTime } from '../constants.ts'
-import type { BatchCosts } from '../services/recipe_generation_costs.ts'
-import type { RecipeContent } from '../data/resources/recipe/recipe_content.resource.schema.ts'
+import type { BatchCosts } from '../services/generation_cost_aggregator.ts'
+import type { Recipe } from '../data/resources/recipe/recipe.resource.schema.ts'
 
-export type GeneratedRecipe = RecipeContent & {
+export type GeneratedRecipe = Recipe & {
   image_generation_failed: boolean
 }
 

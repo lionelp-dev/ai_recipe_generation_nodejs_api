@@ -7,7 +7,7 @@ const ingredientSchema = z.object({
   category_id: z.number().int(),
 })
 
-export const recipeContentSchema = z.object({
+export const recipeSchema = z.object({
   name: z.string(),
   description: z.string(),
   serving_size: z.number().int(),
@@ -20,4 +20,4 @@ export const recipeContentSchema = z.object({
   image_data_url: z.string().nullable(),
 })
 
-export type RecipeContent = z.output<typeof recipeContentSchema>
+export type Recipe = z.output<typeof recipeSchema>

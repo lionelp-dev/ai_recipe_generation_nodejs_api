@@ -30,10 +30,11 @@ export default await Env.create(new URL('../', import.meta.url), {
   OPENROUTER_IMAGE_QUALITY: Env.schema.enum(['low', 'medium', 'high'] as const),
   OPENROUTER_IMAGE_OUTPUT_FORMAT: Env.schema.enum(['jpeg', 'png', 'webp'] as const),
   OPENROUTER_IMAGE_OUTPUT_COMPRESSION: Env.schema.number(),
-  RECIPE_DISCOVERY_BATCH_SIZE: Env.schema.number(),
-  RECIPE_DISCOVERY_MAX_CONCURRENCY: Env.schema.number(),
-  RECIPE_DISCOVERY_IMAGE_TIMEOUT_MS: Env.schema.number(),
-  RECIPE_DISCOVERY_MODE: Env.schema.enum(['generate', 'read'] as const),
+  RECIPE_GENERATION_BATCH_SIZE: Env.schema.number(),
+  RECIPE_GENERATION_MAX_CONCURRENCY: Env.schema.number(),
+  RECIPE_GENERATION_MAX_CONCURRENT: Env.schema.number.optional(),
+  RECIPE_GENERATION_IMAGE_TIMEOUT_MS: Env.schema.number(),
+  RECIPE_GENERATION_MODE: Env.schema.enum(['generate', 'read'] as const),
   RECIPE_BOOK_SQLITE_DB: Env.schema.string.optional(),
 
   // Required values are checked by the HTTP provider or the seed command.

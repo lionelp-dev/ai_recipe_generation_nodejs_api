@@ -109,7 +109,7 @@ Conservez ce jeton confidentiel et ne le versionnez pas.
 ### Première requête
 
 ```bash
-curl -X POST http://127.0.0.1:3333/internal/recipes/discover \
+curl -X POST http://127.0.0.1:3333/recipes/generate \
   -H 'Authorization: Bearer VOTRE_SERVICE_TOKEN' \
   -H 'Content-Type: application/json' \
   -d '{"prompt":"Je cherche un repas léger et savoureux."}'
@@ -135,13 +135,13 @@ Le changement de mode nécessite un redémarrage du serveur.
 Retourne des recettes aléatoires issues de la bibliothèque fournie, sans clé OpenRouter ni connexion à la base de l'application cliente.
 
 ```dotenv
-RECIPE_DISCOVERY_MODE=read
+RECIPE_GENERATION_MODE=read
 RECIPE_BOOK_SQLITE_DB=tmp/recipe_book.sqlite
 ```
 
 #### Renouveler la bibliothèque de recettes
 
-Pour générer de nouvelles recettes et leurs visuels, gardez `RECIPE_DISCOVERY_MODE=read` et renseignez votre clé OpenRouter :
+Pour générer de nouvelles recettes et leurs visuels, gardez `RECIPE_GENERATION_MODE=read` et renseignez votre clé OpenRouter :
 
 ```dotenv
 OPENROUTER_API_KEY=...
@@ -166,7 +166,7 @@ La table `recipes` doit contenir les colonnes `name` et `user_id`. L'API n'enreg
 #### Environnement de développement — SQLite
 
 ```dotenv
-RECIPE_DISCOVERY_MODE=generate
+RECIPE_GENERATION_MODE=generate
 OPENROUTER_API_KEY=...
 SQLITE_DB=../Mealo/database/database.sqlite
 ```
@@ -174,7 +174,7 @@ SQLITE_DB=../Mealo/database/database.sqlite
 #### Environnements de production et de test — PostgreSQL
 
 ```dotenv
-RECIPE_DISCOVERY_MODE=generate
+RECIPE_GENERATION_MODE=generate
 OPENROUTER_API_KEY=...
 
 DB_HOST=127.0.0.1
@@ -198,7 +198,7 @@ Toutes les routes internes nécessitent une authentification :
 Authorization: Bearer <SERVICE_TOKEN>
 ```
 
-### `POST /internal/recipes/discover`
+### `POST /recipes/generate`
 
 Retourne un lot de recettes selon le mode configuré.
 
@@ -209,10 +209,16 @@ Retourne un lot de recettes selon le mode configuré.
 
 En mode `read`, le paramètre `prompt` reste obligatoire pour conserver un contrat HTTP commun, mais n'influence pas les résultats.
 
+En mode `generate`, le backend appelant doit transmettre l'identifiant de l'utilisateur authentifié dans `owner_id`. Le package officiel `@adonisjs/limiter` limite chaque utilisateur à trois requêtes par minute ; au-delà, l'API répond `429` avec l'en-tête `Retry-After`. Les compteurs sont conservés en mémoire par instance et réinitialisés au redémarrage. Le mode `read` n'est pas limité par utilisateur.
+
+En mode `generate`, `RECIPE_GENERATION_MAX_CONCURRENT` limite le nombre de générations simultanées par processus (10 par défaut). Si toutes les places sont occupées, l'API répond `503` ; cette requête a déjà consommé son quota par utilisateur. Chaque processus possède son propre compteur. Ce réglage est distinct de `RECIPE_GENERATION_MAX_CONCURRENCY`, qui limite le parallélisme à l'intérieur d'une génération. Le mode `read` n'est pas concerné.
+
+Une limite de dépenses doit être configurée sur la clé OpenRouter. Avant chaque génération, l'API vérifie que le budget restant de cette clé est strictement supérieur à 1 $. Si ce n'est pas le cas, si aucune limite n'est définie ou si la vérification échoue, elle répond `503`. Cette vérification ne réserve pas les crédits pour les générations simultanées.
+
 #### Requête avec génération IA
 
 ```bash
-curl -X POST http://127.0.0.1:3333/internal/recipes/discover \
+curl -X POST http://127.0.0.1:3333/recipes/generate \
   -H 'Authorization: Bearer VOTRE_SERVICE_TOKEN' \
   -H 'Content-Type: application/json' \
   -d '{
@@ -224,7 +230,7 @@ curl -X POST http://127.0.0.1:3333/internal/recipes/discover \
 #### Requête sans génération IA
 
 ```bash
-curl -X POST http://127.0.0.1:3333/internal/recipes/discover \
+curl -X POST http://127.0.0.1:3333/recipes/generate \
   -H 'Authorization: Bearer VOTRE_SERVICE_TOKEN' \
   -H 'Content-Type: application/json' \
   -d '{

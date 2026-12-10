@@ -12,7 +12,7 @@ if (recipeBookDatabasePath) mkdirSync(dirname(recipeBookDatabasePath), { recursi
 const applicationDatabase = createApplicationConnection()
 
 function createApplicationConnection(): ConnectionConfig | undefined {
-  if (env.get('RECIPE_DISCOVERY_MODE') !== 'generate') return undefined
+  if (env.get('RECIPE_GENERATION_MODE') !== 'generate') return undefined
 
   // The HTTP provider validates required values; seed commands do not need this connection.
   if (env.get('NODE_ENV') === 'development') {
@@ -44,7 +44,7 @@ function createApplicationConnection(): ConnectionConfig | undefined {
 }
 
 const dbConfig = defineConfig({
-  connection: env.get('RECIPE_DISCOVERY_MODE') === 'generate' ? 'application' : 'recipe_book',
+  connection: env.get('RECIPE_GENERATION_MODE') === 'generate' ? 'application' : 'recipe_book',
 
   connections: {
     ...(applicationDatabase ? { application: applicationDatabase } : {}),

@@ -1,12 +1,11 @@
 import { TraceExternalCall } from './trace_external_call.ts'
 import { createRecipeStoreRequestSchema } from '../data/requests/recipe/recipe_store.request.schema.ts'
-import { emptyGenerationCost, generationCostFromLlmResult } from './recipe_generation_costs.ts'
+import { createOpenRouterTextResponseSchema } from './openrouter_text_response_schema.ts'
 import type { RecipeMetadata } from '../contracts/recipe_metadata.ts'
 import { RecipeOpenRouterChatModelFactory } from './recipe_openrouter_chat_model_factory.ts'
 import { inject } from '@adonisjs/core'
-import type { LLMResult } from '@langchain/core/outputs'
 
-export type RecipeContentGenerationInput = {
+export type RecipeGenerationInput = {
   prompt: string
   name: string
   recipeMetadata: RecipeMetadata
@@ -19,39 +18,30 @@ export class RecipeOpenRouterGenerator {
     private readonly traceExternalCall: TraceExternalCall
   ) {}
 
-  async generate({ prompt, name, recipeMetadata }: RecipeContentGenerationInput) {
+  async generate({ prompt, name, recipeMetadata }: RecipeGenerationInput) {
     const schema = createRecipeStoreRequestSchema({
       ingredient_categories: recipeMetadata.ingredientCategories,
       meal_times: recipeMetadata.mealTimes,
       expected_name: name,
     })
-    let llmResult: LLMResult | undefined
     const response = await this.traceExternalCall.trace({
       service: 'OpenRouter',
-      operation: 'recipe content',
+      operation: 'recipe',
       execute: () =>
         this.modelFactory
           .create()
-          .withStructuredOutput(schema, { method: 'jsonSchema', strict: true })
-          .invoke(
-            [
-              { role: 'system', content: recipeSystemPrompt(recipeMetadata) },
-              { role: 'user', content: `Demande : ${prompt}\nNom imposé : ${name}` },
-            ],
-            {
-              callbacks: [{ handleLLMEnd: (result: LLMResult) => (llmResult = result) }],
-            }
-          ),
+          .withStructuredOutput(schema, { method: 'jsonSchema', strict: true, includeRaw: true })
+          .invoke([
+            { role: 'system', content: recipeSystemPrompt(recipeMetadata) },
+            { role: 'user', content: `Demande : ${prompt}\nNom imposé : ${name}` },
+          ]),
     })
 
-    return {
-      recipe: schema.parse(response),
-      cost: llmResult ? generationCostFromLlmResult(llmResult) : emptyGenerationCost(),
-    }
+    return createOpenRouterTextResponseSchema(schema).parse(response)
   }
 }
 
-function recipeSystemPrompt(recipeMetadata: RecipeContentGenerationInput['recipeMetadata']) {
+function recipeSystemPrompt(recipeMetadata: RecipeGenerationInput['recipeMetadata']) {
   return `Tu es un chef cuisinier expert. Génère une recette complète et réaliste pour le nom fourni.
 Respecte strictement le schéma. Le nom doit correspondre exactement au nom demandé.
 Catégories autorisées : ${recipeMetadata.ingredientCategories.map((category) => `${category.id}: ${category.name}`).join(', ')}.

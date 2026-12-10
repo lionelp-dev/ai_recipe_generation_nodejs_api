@@ -17,24 +17,22 @@ const recipesGenerationRequestSchema = z.object({
 export default class RecipesGenerationController {
   constructor(private readonly recipeGeneration: RecipeGenerationBase) {}
 
-  async discover({ request, response }: HttpContext) {
+  async generate({ request, response }: HttpContext) {
     const parsed = recipesGenerationRequestSchema.safeParse(request.all())
 
     if (!parsed.success) {
       return response.status(422).send({ errors: z.flattenError(parsed.error).fieldErrors })
     }
 
-    if (env.get('RECIPE_DISCOVERY_MODE') === 'generate' && parsed.data.owner_id === undefined) {
+    if (env.get('RECIPE_GENERATION_MODE') === 'generate' && parsed.data.owner_id === undefined) {
       return response
         .status(422)
         .send({ errors: { owner_id: ['owner_id est requis en mode generate.'] } })
     }
 
-    const result = await this.recipeGeneration.execute({
+    return this.recipeGeneration.execute({
       ownerId: parsed.data.owner_id,
       prompt: parsed.data.prompt,
     })
-
-    return result
   }
 }

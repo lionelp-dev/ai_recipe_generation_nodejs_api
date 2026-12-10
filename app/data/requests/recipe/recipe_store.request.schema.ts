@@ -24,8 +24,17 @@ export const createRecipeStoreRequestSchema = ({
   expected_name?: string
 }) => {
   const allowedCategoryIds = ingredient_categories.map((category) => category.id)
-  const allowedMealTimeSlugs = meal_times.map((mealTime) => mealTime.slug)
-  const maxMealTimeCount = allowedMealTimeSlugs.length === 1 ? 1 : 4
+  const allowedMealTimes = meal_times.map((mealTime) =>
+    z.object({ id: z.literal(mealTime.id), slug: z.literal(mealTime.slug) })
+  )
+  if (allowedMealTimes.length === 0) {
+    throw new Error('Aucun moment de repas autorisé.')
+  }
+  const mealTimeSchema =
+    allowedMealTimes.length === 1
+      ? allowedMealTimes[0]!
+      : z.union([allowedMealTimes[0]!, allowedMealTimes[1]!, ...allowedMealTimes.slice(2)])
+  const maxMealTimeCount = allowedMealTimes.length === 1 ? 1 : 4
 
   return z.object({
     name: expected_name
@@ -74,14 +83,8 @@ export const createRecipeStoreRequestSchema = ({
       .array(tagRequestSchema)
       .min(1, 'Au moins un tag est requis')
       .max(255, 'La recette ne doit pas dépasser 255 tags'),
-    // L'IA ne renvoie que le slug (clé sémantique fiable). L'id est re-résolu
-    // depuis le catalogue côté serveur (cf. nodeGenerateRecipesByBatch).
     meal_times: z
-      .array(
-        z.object({
-          slug: z.enum(allowedMealTimeSlugs as [string, ...string[]]),
-        })
-      )
+      .array(mealTimeSchema)
       .min(1, 'Au moins un moment de repas est requis')
       .max(maxMealTimeCount, 'La recette ne doit pas dépasser 4 moments de repas'),
     image: z.null(),
